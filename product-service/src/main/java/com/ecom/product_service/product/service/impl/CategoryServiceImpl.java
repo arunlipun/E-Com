@@ -6,6 +6,7 @@ import com.ecom.product_service.product.dto.response.CategoryResponse;
 import com.ecom.product_service.product.enitty.Category;
 import com.ecom.product_service.product.mapper.CategoryMapper;
 import com.ecom.product_service.product.repository.CategoryRepository;
+import com.ecom.product_service.product.repository.ProductRepository;
 import com.ecom.product_service.product.service.CategoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -20,6 +21,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final CategoryMapper categoryMapper;
+    private final ProductRepository productRepository;
 
     @Override
     public CategoryResponse create(CategoryRequest request) {
@@ -46,6 +48,11 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     public CategoryResponse update(Long id, CategoryRequest request) {
         Category category = findOrThrow(id);
+       if(request.getName()!=null && categoryRepository.existsByNameIgnoreCaseAndDeletedFalse(request.getName())
+       && ! category.getName().equalsIgnoreCase(request.getName())) {
+           throw new DuplicateProductException("Category already exists: " + request.getName());
+
+       }
         categoryMapper.updateEntity(category, request);
         return categoryMapper.toResponse(categoryRepository.save(category));
     }
@@ -53,6 +60,11 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     public void delete(Long id) {
         Category category = findOrThrow(id);
+        boolean hasActiveProducts = productRepository.existsByCategoryIdAndDeletedFalse(id);
+        if (hasActiveProducts) {
+            throw new IllegalStateException(
+                    "Cannot delete category: it has active products. Delete/move products first.");
+        }
         category.setDeleted(true);
         categoryRepository.save(category);
     }

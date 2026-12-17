@@ -25,14 +25,20 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @EntityGraph(attributePaths = "category")
     Page<Product> findByNameContainingIgnoreCaseAndDeletedFalse(String name, Pageable pageable);
 
-    @Query("""
-        SELECT p FROM Product p
-        JOIN FETCH p.category c
-        WHERE p.deleted = false
-          AND (
-              LOWER(p.name) LIKE LOWER(CONCAT('%', :q, '%'))
-              OR LOWER(p.description) LIKE LOWER(CONCAT('%', :q, '%'))
-          )
-        """)
+    @Query(value = """
+    SELECT p FROM Product p
+    JOIN FETCH p.category c
+    WHERE p.deleted = false
+      AND (LOWER(p.name) LIKE LOWER(CONCAT('%', :q, '%'))
+        OR LOWER(p.description) LIKE LOWER(CONCAT('%', :q, '%')))
+    """,
+            countQuery = """
+    SELECT COUNT(p) FROM Product p
+    WHERE p.deleted = false
+      AND (LOWER(p.name) LIKE LOWER(CONCAT('%', :q, '%'))
+        OR LOWER(p.description) LIKE LOWER(CONCAT('%', :q, '%')))
+    """)
     Page<Product> search(@Param("q") String q, Pageable pageable);
+
+    boolean existsByCategoryIdAndDeletedFalse(Long categoryId);
 }
