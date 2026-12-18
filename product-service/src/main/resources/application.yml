@@ -1,16 +1,35 @@
+
+# ==========================================
+# E-COMMERCE - PRODUCT SERVICE
+# ==========================================
+
 server:
   port: 8081
   shutdown: graceful
+
+
+# ==========================================
+# SPRING APPLICATION CONFIGURATION
+# ==========================================
 
 spring:
   application:
     name: product-service
 
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+
+  # ==========================================
+  # DATABASE CONFIGURATION - MYSQL
+  # ==========================================
+
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:product_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
     username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:}
+    password: ${DB_PASSWORD:anshuman@123}
     driver-class-name: com.mysql.cj.jdbc.Driver
+
     hikari:
       pool-name: ProductServiceHikariPool
       maximum-pool-size: 10
@@ -20,39 +39,78 @@ spring:
       max-lifetime: 1800000
       leak-detection-threshold: 20000
 
+
+  # ==========================================
+  # JPA / HIBERNATE CONFIGURATION
+  # ==========================================
+
   jpa:
     open-in-view: false
+
     hibernate:
-      ddl-auto: ${JPA_DDL_AUTO:update}   # Local: update, Production: validate
+      ddl-auto: ${JPA_DDL_AUTO:update}
+
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
         format_sql: true
         jdbc:
           time_zone: UTC
+
     show-sql: false
 
 
+# ==========================================
+# EUREKA CLIENT CONFIGURATION
+# ==========================================
 
-  lifecycle:
-    timeout-per-shutdown-phase: 30s
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+    healthcheck:
+      enabled: true
+
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+
+    health-check-url-path: /actuator/health
+    status-page-url-path: /actuator/info
+
+
+# ==========================================
+# ACTUATOR / MONITORING
+# ==========================================
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info,metrics,prometheus
+
   endpoint:
     health:
-      show-details: when_authorized
+      show-details: when-authorized
       probes:
         enabled: true
+
   health:
     db:
       enabled: true
+
   metrics:
     tags:
       application: ${spring.application.name}
+
+
+# ==========================================
+# LOGGING CONFIGURATION
+# ==========================================
 
 logging:
   level:
@@ -60,5 +118,6 @@ logging:
     com.yourname.ecommerce: DEBUG
     org.hibernate.SQL: DEBUG
     org.hibernate.orm.jdbc.bind: TRACE
+
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{correlationId}] %-5level %logger{36} - %msg%n"
