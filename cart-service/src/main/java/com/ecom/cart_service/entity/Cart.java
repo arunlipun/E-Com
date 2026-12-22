@@ -1,5 +1,7 @@
 package com.ecom.cart_service.entity;
 
+import com.ecom.cart_service.exception.CartNotFoundException;
+import com.ecom.cart_service.exception.ProductNotFoundException;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -54,14 +56,13 @@ public class Cart {
     }
 
     public void updateItemQuantity(Long productId , Integer newQuantity){
-        items.stream()
-                .filter(item->item.getProductId().equals(productId))
+        CartItem item= items.stream()
+                .filter(cartitem->cartitem.getProductId().equals(productId))
                 .findFirst()
-                .ifPresent(item->{
-                    item.setQuantity(newQuantity);
-                    recalculateTotal();
-                    this.updatedAt=LocalDateTime.now();
-                });
+                .orElseThrow(()->new ProductNotFoundException(productId));
+        item.setQuantity(newQuantity);
+        recalculateTotal();
+        this.updatedAt=LocalDateTime.now();
 
     }
     public void removeItem(Long productId){
