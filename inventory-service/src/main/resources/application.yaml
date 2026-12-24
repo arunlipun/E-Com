@@ -1,0 +1,103 @@
+# ==========================================
+# INVENTORY SERVICE CONFIGURATION
+# ==========================================
+
+server:
+  port: 8083
+  shutdown: graceful
+
+spring:
+  application:
+    name: inventory-service
+
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+  # ==========================================
+  # DATABASE CONFIGURATION - MYSQL
+  # ==========================================
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:inventory_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:Lipun@999}   # Local password; production me env variable use karein
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+    hikari:
+      pool-name: InventoryServiceHikariPool
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      leak-detection-threshold: 20000
+
+  # ==========================================
+  # JPA / HIBERNATE CONFIGURATION
+  # ==========================================
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Flyway tables banayega, Hibernate sirf validate karega
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+    show-sql: false
+
+  # ==========================================
+  # FLYWAY DB MIGRATION
+  # ==========================================
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+# ==========================================
+# EUREKA CLIENT CONFIGURATION
+# ==========================================
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: http://${EUREKA_HOST:localhost}:${EUREKA_PORT:8761}/eureka/
+    healthcheck:
+      enabled: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+    health-check-url-path: /actuator/health
+    status-page-url-path: /actuator/info
+
+# ==========================================
+# ACTUATOR / MONITORING
+# ==========================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+  health:
+    db:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+# ==========================================
+# LOGGING CONFIGURATION
+# ==========================================
+logging:
+  level:
+    root: INFO
+    com.ecom.inventory_service: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{correlationId}] %-5level %logger{36} - %msg%n"
