@@ -1,5 +1,6 @@
 package com.ecom.inventory_service.inventory.service.impl;
 
+import com.ecom.inventory_service.inventory.client.ProductClient;
 import com.ecom.inventory_service.inventory.dto.request.BulkCreateInventoryRequest;
 import com.ecom.inventory_service.inventory.dto.request.BulkStockOperationRequest;
 import com.ecom.inventory_service.inventory.dto.request.BulkUpdateStockRequest;
@@ -7,9 +8,11 @@ import com.ecom.inventory_service.inventory.dto.request.CreateInventoryRequest;
 import com.ecom.inventory_service.inventory.dto.request.StockOperationRequest;
 import com.ecom.inventory_service.inventory.dto.request.UpdateStockRequest;
 import com.ecom.inventory_service.inventory.dto.response.InventoryResponse;
+import com.ecom.inventory_service.inventory.dto.response.ProductApiResponse;
 import com.ecom.inventory_service.inventory.entity.Inventory;
 import com.ecom.inventory_service.inventory.exception.InsufficientStockException;
 import com.ecom.inventory_service.inventory.exception.InventoryNotFoundException;
+import com.ecom.inventory_service.inventory.exception.ProductNotFoundException;
 import com.ecom.inventory_service.inventory.mapper.InventoryMapper;
 import com.ecom.inventory_service.inventory.repository.InventoryRepository;
 import com.ecom.inventory_service.inventory.service.InventoryService;
@@ -26,6 +29,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Transactional
 public class InventoryServiceImpl implements InventoryService {
+    private final ProductClient productClient;
 
     private final InventoryRepository inventoryRepository;
     private final InventoryMapper inventoryMapper;
@@ -34,6 +38,10 @@ public class InventoryServiceImpl implements InventoryService {
 
     @Override
     public InventoryResponse create(CreateInventoryRequest request) {
+        ProductApiResponse apiResponse = productClient.getProductById(request.getProductId());
+        if (apiResponse == null || apiResponse.getData() == null) {
+            throw new ProductNotFoundException(request.getProductId());
+        }
         if (inventoryRepository.existsByProductIdAndDeletedFalse(request.getProductId())) {
             throw new IllegalArgumentException(
                     "Inventory already exists for product id: " + request.getProductId());
@@ -104,6 +112,10 @@ public class InventoryServiceImpl implements InventoryService {
     public List<InventoryResponse> bulkCreate(BulkCreateInventoryRequest request) {
         List<Inventory> toSave = new ArrayList<>();
         for (CreateInventoryRequest item : request.getItems()) {
+            ProductApiResponse apiResponse = productClient.getProductById(item.getProductId());
+            if (apiResponse == null || apiResponse.getData() == null) {
+                throw new ProductNotFoundException(item.getProductId());
+            }
             if (inventoryRepository.existsByProductIdAndDeletedFalse(item.getProductId())) {
                 log.warn("Skipping duplicate inventory for product id: {}", item.getProductId());
                 continue;
