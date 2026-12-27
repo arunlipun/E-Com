@@ -13,6 +13,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,6 +21,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/inventory")
 @RequiredArgsConstructor
+@Validated
 public class InventoryController {
 
     private final InventoryService inventoryService;
@@ -35,7 +37,7 @@ public class InventoryController {
 
     @GetMapping("/{productId}")
     public ResponseEntity<ApiResponse<InventoryResponse>> getByProductId(
-            @PathVariable Long productId) {
+            @PathVariable ("productId") Long productId) {
         return ResponseEntity.ok(
                 ApiResponse.success("Inventory fetched", inventoryService.getByProductId(productId)));
     }
@@ -49,7 +51,7 @@ public class InventoryController {
 
     @PutMapping("/{productId}")
     public ResponseEntity<ApiResponse<InventoryResponse>> updateStock(
-            @PathVariable Long productId,
+            @PathVariable ("productId") Long productId,
             @Valid @RequestBody UpdateStockRequest request) {
         return ResponseEntity.ok(
                 ApiResponse.success("Stock updated", inventoryService.updateStock(productId, request)));
@@ -77,7 +79,7 @@ public class InventoryController {
     }
 
     @DeleteMapping("/{productId}")
-    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long productId) {
+    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable ("productId") Long productId) {
         inventoryService.delete(productId);
         return ResponseEntity.ok(ApiResponse.success("Inventory deleted", null));
     }

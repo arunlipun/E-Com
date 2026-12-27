@@ -3,6 +3,7 @@ package com.ecom.inventory_service.common.exception;
 import com.ecom.inventory_service.common.dto.ApiResponse;
 import com.ecom.inventory_service.inventory.exception.InsufficientStockException;
 import com.ecom.inventory_service.inventory.exception.InventoryNotFoundException;
+import feign.FeignException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -48,5 +49,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Object>> handleGeneric(Exception ex) {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.error("Internal server error", null));
+    }
+
+
+    @ExceptionHandler(FeignException.NotFound.class)
+    public ResponseEntity<ApiResponse<Object>> handleFeignNotFound(FeignException.NotFound ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.error("Product not found in product-service", null));
+    }
+
+    @ExceptionHandler(FeignException.class)
+    public ResponseEntity<ApiResponse<Object>> handleFeign(FeignException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiResponse.error("Product service unavailable", null));
     }
 }
